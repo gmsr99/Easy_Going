@@ -1,30 +1,18 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/lib/supabase';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
 import { CheckCircle2 } from 'lucide-react';
-import { UserProfile } from '@/types';
 
 export default function Login() {
   const navigate = useNavigate();
-  const { signIn, signUp, user } = useAuth();
+  const { signIn, user } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [name, setName] = useState('');
-  const [role, setRole] = useState<UserProfile>('mentor');
-  const [token, setToken] = useState('');
-  const [isSignUp, setIsSignUp] = useState(false);
   const [isForgotPassword, setIsForgotPassword] = useState(false);
   const [forgotPasswordSent, setForgotPasswordSent] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -48,40 +36,20 @@ export default function Login() {
     }
   };
 
-  // ─── Login / Registo ──────────────────────────────────────────────────────
+  // ─── Login ────────────────────────────────────────────────────────────────
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
     setLoading(true);
-
     try {
-      if (isSignUp && (role === 'coordenador' || role === 'direcao')) {
-        if (token !== 'RNE2026') {
-          throw new Error('Token de validação inválido.');
-        }
-      }
-      if (isSignUp && role === 'it_support') {
-        if (token !== 'RNE2027') {
-          throw new Error('Token de validação inválido.');
-        }
-      }
-
-      const { error: err } = isSignUp
-        ? await signUp(email, password, name || undefined, role)
-        : await signIn(email, password);
-
-      if (err) {
-        setError(err.message);
-        return;
-      }
+      const { error: err } = await signIn(email, password);
+      if (err) { setError(err.message); return; }
       navigate('/', { replace: true });
     } catch (e) {
       const msg = e instanceof Error ? e.message : String(e);
       if (msg.includes('fetch') || msg.includes('network') || msg.includes('Failed')) {
-        setError(
-          'Não foi possível contactar o Supabase. Verifica: (1) VITE_SUPABASE_URL e VITE_SUPABASE_ANON_KEY (ou VITE_SUPABASE_PUBLISHABLE_DEFAULT_KEY) no frontend/.env; (2) URL sem barra no fim (https://xxx.supabase.co); (3) Reinicia o servidor (npm run dev) após alterar .env.'
-        );
+        setError('Não foi possível contactar o servidor. Verifica a ligação e as variáveis de ambiente.');
       } else {
         setError(msg);
       }
@@ -99,13 +67,9 @@ export default function Login() {
     <div className="min-h-screen flex items-center justify-center bg-muted/30 p-4">
       <Card className="w-full max-w-md">
         <CardHeader>
-          <CardTitle>RAP Nova Escola</CardTitle>
+          <CardTitle>Easy Going</CardTitle>
           <CardDescription>
-            {isForgotPassword
-              ? 'Recuperar password'
-              : isSignUp
-              ? 'Criar conta'
-              : 'Entrar na aplicação'}
+            {isForgotPassword ? 'Recuperar password' : 'Entrar na aplicação'}
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -166,57 +130,9 @@ export default function Login() {
             )
           )}
 
-          {/* ── Modo: Login / Registo ── */}
+          {/* ── Modo: Login ── */}
           {!isForgotPassword && (
           <form onSubmit={handleSubmit} className="space-y-4">
-            {isSignUp && (
-              <>
-                <div className="space-y-2">
-                  <Label htmlFor="name">Nome</Label>
-                  <Input
-                    id="name"
-                    type="text"
-                    placeholder="O teu nome"
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
-                    required
-                  />
-                </div>
-
-                <div className="space-y-2">
-                  <Label htmlFor="role">Papel</Label>
-                  <Select value={role} onValueChange={(v) => setRole(v as UserProfile)}>
-                    <SelectTrigger>
-                      <SelectValue placeholder="Seleciona a tua função" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="mentor">Mentor</SelectItem>
-                      <SelectItem value="produtor">Produtor</SelectItem>
-                      <SelectItem value="mentor_produtor">Mentor & Produtor</SelectItem>
-                      <SelectItem value="coordenador">Coordenador</SelectItem>
-                      <SelectItem value="direcao">Direção</SelectItem>
-                      <SelectItem value="it_support">IT Support</SelectItem>
-                      <SelectItem value="videomaker">Videomaker</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-
-                {(role === 'coordenador' || role === 'direcao' || role === 'it_support') && (
-                  <div className="space-y-2">
-                    <Label htmlFor="token" className="text-primary font-bold">Token de Validação</Label>
-                    <Input
-                      id="token"
-                      type="text"
-                      placeholder="Código de segurança (RNE...)"
-                      value={token}
-                      onChange={(e) => setToken(e.target.value)}
-                      required
-                    />
-                    <p className="text-xs text-muted-foreground">Necessário para criar conta de {role === 'direcao' ? 'Direção' : role === 'it_support' ? 'IT Support' : 'Coordenador'}.</p>
-                  </div>
-                )}
-              </>
-            )}
             <div className="space-y-2">
               <Label htmlFor="email">Email</Label>
               <Input
@@ -239,33 +155,28 @@ export default function Login() {
                 required
               />
             </div>
-            {error && (
-              <p className="text-sm text-destructive">{error}</p>
-            )}
+            {error && <p className="text-sm text-destructive">{error}</p>}
             <Button type="submit" className="w-full" disabled={loading}>
-              {loading ? 'A processar...' : isSignUp ? 'Criar conta' : 'Entrar'}
+              {loading ? 'A processar...' : 'Entrar'}
             </Button>
-            <Button
+            <button
               type="button"
-              variant="ghost"
-              className="w-full"
-              onClick={() => {
-                setIsSignUp(!isSignUp);
-                setError(null);
-              }}
+              className="w-full text-sm text-muted-foreground hover:text-foreground transition-colors"
+              onClick={() => { setIsForgotPassword(true); setError(null); }}
             >
-              {isSignUp ? 'Já tenho conta. Entrar.' : 'Criar conta'}
-            </Button>
-
-            {!isSignUp && (
-              <button
-                type="button"
-                className="w-full text-sm text-muted-foreground hover:text-foreground transition-colors"
-                onClick={() => { setIsForgotPassword(true); setError(null); }}
-              >
-                Esqueceu a password?
-              </button>
-            )}
+              Esqueceu a password?
+            </button>
+            <div className="relative">
+              <div className="absolute inset-0 flex items-center"><span className="w-full border-t" /></div>
+              <div className="relative flex justify-center text-xs uppercase">
+                <span className="bg-background px-2 text-muted-foreground">ou</span>
+              </div>
+            </div>
+            <Link to="/criar-organizacao">
+              <Button type="button" variant="outline" className="w-full">
+                Criar nova organização
+              </Button>
+            </Link>
           </form>
           )}
         </CardContent>

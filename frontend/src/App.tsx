@@ -24,6 +24,8 @@ import Chat from "./pages/Chat";
 import Chatbot from "./pages/Chatbot";
 import MySpace from "./pages/MySpace";
 import Login from "./pages/Login";
+import CriarOrganizacao from "./pages/CriarOrganizacao";
+import AceitarConvite from "./pages/AceitarConvite";
 import UpdatePassword from "./pages/UpdatePassword";
 import NotFound from "./pages/NotFound";
 import Wiki from "./pages/Wiki";
@@ -50,8 +52,14 @@ function AppContent() {
   // Quando o Supabase redireciona o recovery email para a raiz com #type=recovery,
   // reencaminhar para /update-password preservando o hash com o token.
   useEffect(() => {
+    // Supabase recovery redirect (hash-based)
     if (window.location.hash.includes('type=recovery')) {
       navigate('/update-password' + window.location.hash, { replace: true });
+    }
+    // Supabase invite redirect (query-param-based, Supabase v2)
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('type') === 'invite' && params.get('token_hash')) {
+      navigate(`/aceitar-convite?token_hash=${params.get('token_hash')}&type=invite`, { replace: true });
     }
   }, []);
 
@@ -88,6 +96,8 @@ function AppContent() {
       <PushAutoPrompt />
       <Routes>
         <Route path="/login" element={<Login />} />
+        <Route path="/criar-organizacao" element={<CriarOrganizacao />} />
+        <Route path="/aceitar-convite" element={<AceitarConvite />} />
         <Route path="/update-password" element={<UpdatePassword />} />
         <Route element={<ProtectedRoute><Layout /></ProtectedRoute>}>
           <Route path="/" element={<Dashboard />} />

@@ -88,13 +88,16 @@ async def admin_atualizar_setting(key: str, payload: SettingUpdatePayload, user=
 
 @router.get("/api/public/identity", tags=["Public"])
 async def get_app_identity():
-    """Endpoint sem auth — devolve branding/identidade da app para o frontend."""
-    s = _settings_svc.obter_todas()
+    """
+    Endpoint público — devolve branding/identidade da plataforma.
+    Numa app multi-tenant o branding real é por-organização (carregado após login via org_settings).
+    Este endpoint devolve os defaults da plataforma sem tocar na BD.
+    """
     return {
-        "app_name":          s.get("app_name", {}).get("value", "RAP Nova Escola"),
-        "app_logo_url":      s.get("app_logo_url", {}).get("value", ""),
-        "app_support_email": s.get("app_support_email", {}).get("value", ""),
-        "app_primary_color": s.get("app_primary_color", {}).get("value", "#3399ce"),
+        "app_name":          "Easy Going",
+        "app_logo_url":      "",
+        "app_support_email": "",
+        "app_primary_color": "#4DC4D9",
     }
 
 

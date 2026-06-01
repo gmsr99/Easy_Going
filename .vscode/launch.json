@@ -1,0 +1,20 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "▶️ Arrancar Backend (Python API)",
+            "type": "python",
+            "request": "launch",
+            "program": "${workspaceFolder}/main.py",
+            "console": "integratedTerminal",
+            "justMyCode": true
+        }
+    ],
+    "compounds": [
+        {
+            "name": "🚀 Arrancar TUDO (Backend + Frontend)",
+            "configurations": ["▶️ Arrancar Backend (Python API)"],
+            "preLaunchTask": "Arrancar Frontend"
+        }
+    ]
+}
